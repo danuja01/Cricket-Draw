@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Logs
 logs
 *.log
@@ -22,3 +23,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+=======
+.DS_Store
+**/node_modules/
+draw-preview/bracket-app/dist/
+>>>>>>> 854c829 (fix: allow clearing team count input in draw planner)

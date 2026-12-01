@@ -7,12 +7,17 @@ import { BracketSvg } from './BracketSvg';
 const PRESETS = [64, 75, 16, 11, 8] as const;
 
 export function DrawPlanner() {
-  const [teamCount, setTeamCount] = useState(64);
+  const [teamInput, setTeamInput] = useState('64');
 
-  const plan = useMemo(() => planPool(teamCount), [teamCount]);
+  const teamCount = useMemo(() => parseTeamInput(teamInput), [teamInput]);
+
+  const plan = useMemo(
+    () => (teamCount === null ? null : planPool(teamCount)),
+    [teamCount],
+  );
 
   const diagrams = useMemo(() => {
-    if (plan.abandoned) return [];
+    if (!plan || plan.abandoned) return [];
     const out: { title: string; layout: ReturnType<typeof layoutBracket> }[] = [];
 
     const sample16 = plan.draws.find((d) => d.teams === 16 && d.byes === 0);
@@ -67,10 +72,20 @@ export function DrawPlanner() {
         <div className="control-row">
           <input
             id="teams"
-            type="number"
-            min={1}
-            value={teamCount}
-            onChange={(e) => setTeamCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="e.g. 64"
+            value={teamInput}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === '' || /^\d+$/.test(v)) setTeamInput(v);
+            }}
+            onBlur={() => {
+              if (teamInput === '') return;
+              const n = parseInt(teamInput, 10);
+              if (!Number.isFinite(n) || n < 1) setTeamInput('64');
+            }}
           />
           <div className="presets">
             {PRESETS.map((p) => (
@@ -78,7 +93,7 @@ export function DrawPlanner() {
                 key={p}
                 type="button"
                 className={p === teamCount ? 'preset active' : 'preset'}
-                onClick={() => setTeamCount(p)}
+                onClick={() => setTeamInput(String(p))}
               >
                 {p}
               </button>
@@ -87,41 +102,45 @@ export function DrawPlanner() {
         </div>
       </section>
 
-      {plan.abandoned ? (
+      {teamCount === null ? (
+        <section className="panel">
+          <p className="muted-hint">Enter the number of registered teams to build the draw plan.</p>
+        </section>
+      ) : plan!.abandoned ? (
         <section className="panel warn">
           <strong>Pool abandoned</strong> — fewer than 4 teams (no draw).
         </section>
       ) : (
         <section className="panel summary">
           <h2>Draw plan</h2>
-          {plan.drawCount === 1 ? (
+          {plan!.drawCount === 1 ? (
             <ul>
               <li>
-                Single draw: {plan.draws[0].teams} teams in {plan.draws[0].capacity} slots
-                {plan.draws[0].byes > 0 && (
-                  <> — {plan.draws[0].byes} byes on slots {plan.draws[0].byeSlots.join(', ')}</>
+                Single draw: {plan!.draws[0].teams} teams in {plan!.draws[0].capacity} slots
+                {plan!.draws[0].byes > 0 && (
+                  <> — {plan!.draws[0].byes} byes on slots {plan!.draws[0].byeSlots.join(', ')}</>
                 )}
                 {' · '}
-                {plan.draws[0].matches} matches
+                {plan!.draws[0].matches} matches
               </li>
             </ul>
           ) : (
             <ul>
               <li>
-                {plan.draws.filter((d) => d.teams === 16 && d.byes === 0).length} × 16-team prelim
+                {plan!.draws.filter((d) => d.teams === 16 && d.byes === 0).length} × 16-team prelim
                 draws
-                {plan.draws.some((d) => d.label.includes('leftover')) && (
+                {plan!.draws.some((d) => d.label.includes('leftover')) && (
                   <>
                     {' '}
-                    + leftover ({plan.draws.find((d) => d.label.includes('leftover'))!.teams}{' '}
-                    teams, {plan.draws.find((d) => d.label.includes('leftover'))!.byes} byes)
+                    + leftover ({plan!.draws.find((d) => d.label.includes('leftover'))!.teams}{' '}
+                    teams, {plan!.draws.find((d) => d.label.includes('leftover'))!.byes} byes)
                   </>
                 )}
               </li>
               <li>
-                {plan.drawCount} draws → {plan.qualifiers} qualifiers → final in{' '}
-                {plan.finalCapacity} slots
-                {plan.finalByes > 0 && ` (${plan.finalByes} byes)`} · {plan.totalMatches} total
+                {plan!.drawCount} draws → {plan!.qualifiers} qualifiers → final in{' '}
+                {plan!.finalCapacity} slots
+                {plan!.finalByes > 0 && ` (${plan!.finalByes} byes)`} · {plan!.totalMatches} total
                 matches
               </li>
             </ul>
@@ -145,4 +164,11 @@ export function DrawPlanner() {
 
 function byeForFinal(qualifiers: number, capacity: 8 | 16): number[] {
   return byeSlots(capacity, qualifiers);
+}
+
+function parseTeamInput(input: string): number | null {
+  if (input === '') return null;
+  const n = parseInt(input, 10);
+  if (!Number.isFinite(n) || n < 1) return null;
+  return n;
 }
