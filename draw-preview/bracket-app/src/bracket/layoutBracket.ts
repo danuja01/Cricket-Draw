@@ -33,30 +33,15 @@ export function layoutBracket(graph: BracketGraph): {
   const champion = graph.nodes.find((n) => n.kind === 'champion');
 
   const childrenOf = new Map<string, string[]>();
-  const parentsOf = new Map<string, string[]>();
   for (const e of graph.edges) {
     childrenOf.set(e.to, [...(childrenOf.get(e.to) ?? []), e.from]);
-    parentsOf.set(e.from, [...(parentsOf.get(e.from) ?? []), e.to]);
   }
 
   const matchById = new Map(matches.map((m) => [m.id, m]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
 
-  const depthOf = new Map<string, number>();
-
-  function maxDepthToSink(id: string, seen = new Set<string>()): number {
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const outs = parentsOf.get(id) ?? [];
-    if (outs.length === 0) return 0;
-    return 1 + Math.max(...outs.map((o) => maxDepthToSink(o, seen)));
-  }
-
-  for (const n of graph.nodes) {
-    depthOf.set(n.id, maxDepthToSink(n.id));
-  }
-
-  const maxDepth = Math.max(0, ...depthOf.values());
+  const maxRound =
+    matches.length > 0 ? Math.max(...matches.map((m) => m.roundIndex)) : 0;
 
   const yById = new Map<string, number>();
 
@@ -83,12 +68,12 @@ export function layoutBracket(graph: BracketGraph): {
 
   const positioned: PositionedNode[] = [];
 
+  const teamColumnX = 0;
+
   for (const t of teams) {
-    const depth = depthOf.get(t.id) ?? maxDepth;
-    const x = (maxDepth - depth) * COL_GAP;
     positioned.push({
       ...t,
-      x,
+      x: teamColumnX,
       y: (yById.get(t.id) ?? 0) - TEAM_H / 2,
       width: TEAM_W,
       height: TEAM_H,
@@ -96,8 +81,7 @@ export function layoutBracket(graph: BracketGraph): {
   }
 
   for (const m of matches) {
-    const depth = depthOf.get(m.id) ?? 0;
-    const x = (maxDepth - depth) * COL_GAP + TEAM_W + MATCH_ROUND_GAP;
+    const x = TEAM_W + MATCH_ROUND_GAP + m.roundIndex * COL_GAP;
     positioned.push({
       ...m,
       x,
@@ -108,7 +92,7 @@ export function layoutBracket(graph: BracketGraph): {
   }
 
   if (champion) {
-    const x = (maxDepth + 1) * COL_GAP + TEAM_W;
+    const x = TEAM_W + MATCH_ROUND_GAP + (maxRound + 1) * COL_GAP;
     positioned.push({
       ...champion,
       x,
