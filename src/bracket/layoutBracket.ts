@@ -20,7 +20,9 @@ const CHAMP_H = 32;
 const COL_GAP = 120;
 const ROW_GAP = 10;
 
-const MATCH_ROUND_GAP = 4;
+/** Clear horizontal run from team column before the first match column */
+const AFTER_TEAM_GAP = 72;
+const MIN_H_STUB = 36;
 
 export function layoutBracket(graph: BracketGraph): {
   nodes: PositionedNode[];
@@ -80,8 +82,11 @@ export function layoutBracket(graph: BracketGraph): {
     });
   }
 
+  const matchColumnX = (roundIndex: number) =>
+    TEAM_W + AFTER_TEAM_GAP + roundIndex * COL_GAP;
+
   for (const m of matches) {
-    const x = TEAM_W + MATCH_ROUND_GAP + m.roundIndex * COL_GAP;
+    const x = matchColumnX(m.roundIndex);
     positioned.push({
       ...m,
       x,
@@ -92,7 +97,7 @@ export function layoutBracket(graph: BracketGraph): {
   }
 
   if (champion) {
-    const x = TEAM_W + MATCH_ROUND_GAP + (maxRound + 1) * COL_GAP;
+    const x = matchColumnX(maxRound) + MATCH_W + AFTER_TEAM_GAP;
     positioned.push({
       ...champion,
       x,
@@ -113,7 +118,11 @@ export function layoutBracket(graph: BracketGraph): {
     const y1 = from.y + from.height / 2;
     const x2 = to.x;
     const y2 = to.y + to.height / 2;
-    const midX = x1 + (x2 - x1) * 0.55;
+    const span = x2 - x1;
+    const midX =
+      span <= AFTER_TEAM_GAP + 20
+        ? x1 + Math.max(MIN_H_STUB, span * 0.42)
+        : x1 + Math.max(MIN_H_STUB, span * 0.5);
 
     const path = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
     return { ...e, path };

@@ -20,6 +20,7 @@ This repository (Cricket-Draw) contains **only** the draw planner web app at the
 
 ## When committing
 
-- Stage only app source, config, and root `README.md`
+- **Default:** After finishing app work, **commit and push** to `main` (user preference: always commit)
+- Stage only app source, config, CI, `.cursor/rules/`, and root `README.md`
 - Do not `git add` broad globs that include parent-folder docs
-- If the user asks to commit, verify `git status` and `git diff` contain **no** confidential paths
+- Before every commit, verify `git status` and `git diff` contain **no** confidential paths
