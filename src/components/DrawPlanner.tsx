@@ -60,10 +60,9 @@ export function DrawPlanner() {
   return (
     <div className="app">
       <header className="header">
-        <h1>BRO Draw Planner</h1>
+        <h1>Draw planner</h1>
         <p className="lede">
-          Knockout charts with client-style nodes and connectors — based on REQUIREMENTS.md and
-          match-draws.md.
+          Knockout charts with team column, hex match nodes, and bye-aware slot rules.
         </p>
       </header>
 

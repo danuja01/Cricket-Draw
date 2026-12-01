@@ -1,0 +1,25 @@
+---
+description: Never commit confidential docs; this repo is only the draw web app
+alwaysApply: true
+---
+
+# Git scope for this workspace
+
+This repository (Cricket-Draw) contains **only** the draw planner web app at the repo root (`package.json`, `src/`, etc.).
+
+## Never commit
+
+- Client or internal **markdown** spec files (e.g. `REQUIREMENTS.md`, `match-draws.md`, `PROJECT_CONTEXT.md`) and anything under `diagrams/`, `bak/`, `OLD/`
+- **Office/PDF** proposals and registration documents (`.docx`, `.pdf`)
+- **`draw-preview/`** legacy HTML or local copies (kept on disk only)
+- **Product or org names** in user-facing copy unless the user explicitly asks (use neutral labels like "Draw planner")
+
+## Allowed markdown in git
+
+- Root **`README.md`** only (minimal app run instructions)
+
+## When committing
+
+- Stage only app source, config, and root `README.md`
+- Do not `git add` broad globs that include parent-folder docs
+- If the user asks to commit, verify `git status` and `git diff` contain **no** confidential paths

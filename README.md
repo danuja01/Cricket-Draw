@@ -1,13 +1,16 @@
-# BRO — Cricket Draw
+# Cricket draw planner
 
-Requirements and diagrams live in this repo (`REQUIREMENTS.md`, `match-draws.md`, `diagrams/`, etc.).
+Knockout bracket preview for tournaments (8 / 16 slots, byes, multi-draw pools).
 
-## Draw planner app
+## Run
 
 ```bash
-cd draw-preview/bracket-app
 npm install
 npm run dev
 ```
 
-Legacy HTML planner: `draw-preview/index.html`.
+## Build
+
+```bash
+npm run build
+```
