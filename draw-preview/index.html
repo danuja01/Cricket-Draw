@@ -165,39 +165,23 @@
   <div id="output"></div>
 
   <script>
-    /** Confirmed 16-slot bye slot numbers (match-draws.md / client diagrams). */
-    const BYE_SLOTS_16 = {
-      9: [1, 2, 3, 4, 5, 6, 7],
-      10: [1, 2, 3, 4, 5, 6],
-      11: [1, 2, 3, 10, 11],
-      12: [1, 2, 11, 12],
-      13: [1, 2, 13],
-      14: [1, 14],
-      15: [1],
-    };
-
-    const BYE_SLOTS_8 = {
-      5: [1, 2, 8],
-      6: [1, 8],
-      7: [1],
-    };
-
     function capacityForTeams(n) {
       if (n <= 8) return 8;
       return 16;
     }
 
+    /** B_top = ceil(B/2), B_bottom = floor(B/2); byes from top + bottom (extra on top when odd). */
     function byeSlots(capacity, teams) {
-      const b = capacity - teams;
-      if (b <= 0) return [];
-      if (capacity === 16 && BYE_SLOTS_16[teams]) return BYE_SLOTS_16[teams];
-      if (capacity === 8 && BYE_SLOTS_8[teams]) return BYE_SLOTS_8[teams];
-      const bTop = Math.ceil(b / 2);
-      const bBot = Math.floor(b / 2);
-      const slots = [];
-      for (let i = 1; i <= bTop; i++) slots.push(i);
-      for (let i = 0; i < bBot; i++) slots.push(capacity - i);
-      return slots.sort((a, c) => a - c);
+      const B = capacity - teams;
+      if (B <= 0) return [];
+      const bTop = Math.ceil(B / 2);
+      const bBottom = Math.floor(B / 2);
+      const top = Array.from({ length: bTop }, (_, i) => i + 1);
+      const bottom =
+        capacity === 8
+          ? Array.from({ length: bBottom }, (_, i) => capacity - bBottom + 1 + i)
+          : Array.from({ length: bBottom }, (_, i) => teams - bBottom + 1 + i);
+      return [...top, ...bottom].sort((a, c) => a - c);
     }
 
     function splitPool(n) {
