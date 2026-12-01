@@ -1,0 +1,148 @@
+import { useMemo, useState } from 'react';
+import { buildBracket } from '../bracket/buildBracket';
+import { layoutBracket } from '../bracket/layoutBracket';
+import { byeSlots, planPool } from '../drawRules';
+import { BracketSvg } from './BracketSvg';
+
+const PRESETS = [64, 75, 16, 11, 8] as const;
+
+export function DrawPlanner() {
+  const [teamCount, setTeamCount] = useState(64);
+
+  const plan = useMemo(() => planPool(teamCount), [teamCount]);
+
+  const diagrams = useMemo(() => {
+    if (plan.abandoned) return [];
+    const out: { title: string; layout: ReturnType<typeof layoutBracket> }[] = [];
+
+    const sample16 = plan.draws.find((d) => d.teams === 16 && d.byes === 0);
+    const sampleByes = plan.draws.find((d) => d.byes > 0);
+
+    if (sample16) {
+      const g = buildBracket(16, 16, []);
+      out.push({
+        title: 'Full 16-team draw (client style)',
+        layout: layoutBracket(g),
+      });
+    } else if (plan.drawCount === 1 && plan.draws[0]) {
+      const d = plan.draws[0];
+      const g = buildBracket(d.teams, d.capacity, d.byeSlots);
+      out.push({
+        title: `${d.capacity}-slot draw — ${d.teams} teams`,
+        layout: layoutBracket(g),
+      });
+    }
+
+    if (sampleByes) {
+      const g = buildBracket(sampleByes.teams, sampleByes.capacity, sampleByes.byeSlots);
+      out.push({
+        title: `${sampleByes.teams} teams + ${sampleByes.byes} byes (slots ${sampleByes.byeSlots.join(', ')})`,
+        layout: layoutBracket(g),
+      });
+    }
+
+    if (plan.drawCount >= 2) {
+      const g = buildBracket(plan.qualifiers, plan.finalCapacity, byeForFinal(plan.qualifiers, plan.finalCapacity));
+      out.push({
+        title: `District final — ${plan.qualifiers} qualifiers`,
+        layout: layoutBracket(g),
+      });
+    }
+
+    return out;
+  }, [plan]);
+
+  return (
+    <div className="app">
+      <header className="header">
+        <h1>BRO Draw Planner</h1>
+        <p className="lede">
+          Knockout charts with client-style nodes and connectors — based on REQUIREMENTS.md and
+          match-draws.md.
+        </p>
+      </header>
+
+      <section className="controls panel">
+        <label htmlFor="teams">Registered teams in pool</label>
+        <div className="control-row">
+          <input
+            id="teams"
+            type="number"
+            min={1}
+            value={teamCount}
+            onChange={(e) => setTeamCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+          />
+          <div className="presets">
+            {PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={p === teamCount ? 'preset active' : 'preset'}
+                onClick={() => setTeamCount(p)}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {plan.abandoned ? (
+        <section className="panel warn">
+          <strong>Pool abandoned</strong> — fewer than 4 teams (no draw).
+        </section>
+      ) : (
+        <section className="panel summary">
+          <h2>Draw plan</h2>
+          {plan.drawCount === 1 ? (
+            <ul>
+              <li>
+                Single draw: {plan.draws[0].teams} teams in {plan.draws[0].capacity} slots
+                {plan.draws[0].byes > 0 && (
+                  <> — {plan.draws[0].byes} byes on slots {plan.draws[0].byeSlots.join(', ')}</>
+                )}
+                {' · '}
+                {plan.draws[0].matches} matches
+              </li>
+            </ul>
+          ) : (
+            <ul>
+              <li>
+                {plan.draws.filter((d) => d.teams === 16 && d.byes === 0).length} × 16-team prelim
+                draws
+                {plan.draws.some((d) => d.label.includes('leftover')) && (
+                  <>
+                    {' '}
+                    + leftover ({plan.draws.find((d) => d.label.includes('leftover'))!.teams}{' '}
+                    teams, {plan.draws.find((d) => d.label.includes('leftover'))!.byes} byes)
+                  </>
+                )}
+              </li>
+              <li>
+                {plan.drawCount} draws → {plan.qualifiers} qualifiers → final in{' '}
+                {plan.finalCapacity} slots
+                {plan.finalByes > 0 && ` (${plan.finalByes} byes)`} · {plan.totalMatches} total
+                matches
+              </li>
+            </ul>
+          )}
+        </section>
+      )}
+
+      {diagrams.map((d) => (
+        <BracketSvg
+          key={d.title}
+          title={d.title}
+          nodes={d.layout.nodes}
+          edges={d.layout.edges}
+          width={d.layout.width}
+          height={d.layout.height}
+        />
+      ))}
+    </div>
+  );
+}
+
+function byeForFinal(qualifiers: number, capacity: 8 | 16): number[] {
+  return byeSlots(capacity, qualifiers);
+}
