@@ -52,8 +52,8 @@ function makeDraw(teams: number, capacity: 8 | 16, label: string): PrelimDraw {
 export const MIN_POOL_TEAMS = 12;
 /** Registration is capped at this many teams per pool. */
 export const MAX_POOL_TEAMS = 64;
-/** Smallest leftover draw in a multi-draw pool (16 slots, at most 5 byes). */
-export const MIN_LEFTOVER_TEAMS = 11;
+/** Smallest leftover draw in a multi-draw pool (16 slots, at most 4 byes). */
+export const MIN_LEFTOVER_TEAMS = MIN_POOL_TEAMS;
 
 export type PoolStatus = 'ok' | 'belowMinimum' | 'aboveMaximum' | 'notDrawable';
 

@@ -4,7 +4,7 @@ import { layoutBracket } from '../bracket/layoutBracket';
 import { byeSlots, MAX_POOL_TEAMS, MIN_POOL_TEAMS, planPool } from '../drawRules';
 import { BracketSvg } from './BracketSvg';
 
-const PRESETS = [64, 59, 48, 43, 32, 27, 16, 12] as const;
+const PRESETS = [64, 60, 48, 44, 32, 28, 16, 12] as const;
 
 export function DrawPlanner() {
   const [teamInput, setTeamInput] = useState('64');
