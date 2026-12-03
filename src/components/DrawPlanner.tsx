@@ -18,22 +18,16 @@ export function DrawPlanner() {
 
   const diagrams = useMemo(() => {
     if (!plan || plan.status !== 'ok') return [];
-    const out: { title: string; layout: ReturnType<typeof layoutBracket> }[] = [];
+    const out: { title: string; count?: number; layout: ReturnType<typeof layoutBracket> }[] = [];
 
-    const sample16 = plan.draws.find((d) => d.teams === 16 && d.byes === 0);
+    const full16Count = plan.draws.filter((d) => d.teams === 16 && d.byes === 0).length;
     const sampleByes = plan.draws.find((d) => d.byes > 0);
 
-    if (sample16) {
+    if (full16Count > 0) {
       const g = buildBracket(16, 16, []);
       out.push({
         title: '16-team draw',
-        layout: layoutBracket(g),
-      });
-    } else if (plan.drawCount === 1 && plan.draws[0]) {
-      const d = plan.draws[0];
-      const g = buildBracket(d.teams, d.capacity, d.byeSlots);
-      out.push({
-        title: `${d.teams} teams in ${d.capacity}-slot draw`,
+        count: full16Count,
         layout: layoutBracket(g),
       });
     }
@@ -41,7 +35,8 @@ export function DrawPlanner() {
     if (sampleByes) {
       const g = buildBracket(sampleByes.teams, sampleByes.capacity, sampleByes.byeSlots);
       out.push({
-        title: `${sampleByes.teams} teams — ${sampleByes.byes} byes (teams ${sampleByes.byeSlots.join(', ')})`,
+        title: `${sampleByes.teams}-team draw — ${sampleByes.byes} byes (teams ${sampleByes.byeSlots.join(', ')})`,
+        count: 1,
         layout: layoutBracket(g),
       });
     }
@@ -164,6 +159,7 @@ export function DrawPlanner() {
         <BracketSvg
           key={d.title}
           title={d.title}
+          count={d.count}
           nodes={d.layout.nodes}
           edges={d.layout.edges}
           width={d.layout.width}

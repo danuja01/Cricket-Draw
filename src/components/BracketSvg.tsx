@@ -6,6 +6,8 @@ type Props = {
   width: number;
   height: number;
   title?: string;
+  /** How many draws use this chart (shown as a red "× N" badge). */
+  count?: number;
 };
 
 function hexPoints(cx: number, cy: number, w: number, h: number) {
@@ -22,10 +24,15 @@ function hexPoints(cx: number, cy: number, w: number, h: number) {
     .join(' ');
 }
 
-export function BracketSvg({ nodes, edges, width, height, title }: Props) {
+export function BracketSvg({ nodes, edges, width, height, title, count }: Props) {
   return (
     <div className="bracket-card">
-      {title && <h3 className="bracket-title">{title}</h3>}
+      {title && (
+        <h3 className="bracket-title">
+          {title}
+          {count !== undefined && <span className="bracket-count">× {count}</span>}
+        </h3>
+      )}
       <div className="bracket-scroll">
         <svg
           width={width}

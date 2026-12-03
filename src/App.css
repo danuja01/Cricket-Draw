@@ -132,6 +132,12 @@ input[type='text']#teams {
   font-weight: 650;
 }
 
+.bracket-count {
+  margin-left: 0.5rem;
+  color: #d62828;
+  font-weight: 750;
+}
+
 .bracket-scroll {
   overflow: auto;
   padding-bottom: 0.5rem;
