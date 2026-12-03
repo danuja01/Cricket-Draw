@@ -10,6 +10,8 @@ export type TeamNode = {
   label: string;
   slot: number;
   isBye: boolean;
+  /** Empty bracket line (no team), drawn as a BYE placeholder. */
+  isEmpty?: boolean;
 };
 
 export type MatchNode = {
@@ -18,6 +20,8 @@ export type MatchNode = {
   label: string;
   roundIndex: number;
   isFinal?: boolean;
+  /** Team vs empty line: advances without playing, not counted as a match. */
+  isWalkover?: boolean;
 };
 
 export type ChampionNode = { id: string; kind: 'champion'; label: string };

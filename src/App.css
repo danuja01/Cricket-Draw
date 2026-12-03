@@ -166,6 +166,12 @@ input[type='text']#teams {
   stroke-width: 1.5;
 }
 
+.node-walkover {
+  fill: #eceff3;
+  stroke: #7a8798;
+  stroke-dasharray: 5 4;
+}
+
 .node-final {
   fill: #f7e9c4;
   stroke: #b8922a;

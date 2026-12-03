@@ -81,7 +81,7 @@ export function BracketSvg({ nodes, edges, width, height, title }: Props) {
                     textAnchor="middle"
                     className="node-label"
                   >
-                    {n.isBye ? `${n.label} — BYE` : n.label}
+                    {n.isBye && !n.isEmpty ? `${n.label} — BYE` : n.label}
                   </text>
                 </g>
               );
@@ -92,7 +92,13 @@ export function BracketSvg({ nodes, edges, width, height, title }: Props) {
                 <g key={n.id} filter="url(#nodeShadow)">
                   <polygon
                     points={pts}
-                    className={n.isFinal ? 'node-match node-final' : 'node-match'}
+                    className={
+                      n.isFinal
+                        ? 'node-match node-final'
+                        : n.isWalkover
+                          ? 'node-match node-walkover'
+                          : 'node-match'
+                    }
                   />
                   <text
                     x={cx}

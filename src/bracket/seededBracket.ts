@@ -43,9 +43,12 @@ function buildKnockoutTree(
 ): { nodes: BracketNode[]; edges: BracketEdge[] } {
   const nodes: BracketNode[] = [];
   const edges: BracketEdge[] = [];
-  const byeSet = new Set(firstRoundByeSeeds(teams, capacity));
   const order = generateSeedOrder(capacity);
   const pairCount = capacity / 2;
+  // With no real first-round match the chart would collapse to a smaller bracket,
+  // so draw every line and pair each team with an empty BYE line instead.
+  const showEmptyLines = teams <= pairCount;
+  const byeSet = new Set(showEmptyLines ? [] : firstRoundByeSeeds(teams, capacity));
 
   for (let s = 1; s <= teams; s++) {
     nodes.push({
@@ -94,6 +97,23 @@ function buildKnockoutTree(
     }
 
     const only = inA ? seedA : seedB;
+    if (showEmptyLines) {
+      const empty = inA ? seedB : seedA;
+      nodes.push({
+        id: `empty-${empty}`,
+        kind: 'team',
+        label: 'BYE',
+        slot: empty,
+        isBye: true,
+        isEmpty: true,
+      });
+      const m = addMatch(0);
+      m.isWalkover = true;
+      link(inA ? `team-${seedA}` : `empty-${seedA}`, m.id);
+      link(inB ? `team-${seedB}` : `empty-${seedB}`, m.id);
+      feeders.push([m.id]);
+      continue;
+    }
     feeders.push([`team-${only}`]);
   }
 
@@ -144,6 +164,10 @@ function buildKnockoutTree(
   const matches = nodes.filter((n) => n.kind === 'match') as MatchNode[];
   let num = 1;
   for (const m of matches) {
+    if (m.isWalkover) {
+      m.label = 'Bye';
+      continue;
+    }
     m.label = m.isFinal ? `Match ${num} FINAL` : `Match ${num}`;
     num += 1;
   }
