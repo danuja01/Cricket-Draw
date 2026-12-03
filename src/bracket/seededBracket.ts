@@ -35,6 +35,22 @@ export function bracketTeamDisplayOrder(teams: number, capacity: 8 | 16): number
   return generateSeedOrder(capacity).filter((s) => s <= teams);
 }
 
+/**
+ * Teams are numbered by registration order, top to bottom of the chart.
+ * Maps each bracket seed position to that team number.
+ */
+export function teamNumberBySeed(teams: number, capacity: 8 | 16): Map<number, number> {
+  return new Map(bracketTeamDisplayOrder(teams, capacity).map((seed, i) => [seed, i + 1]));
+}
+
+/** Team numbers (registration order) that skip round 1. */
+export function byeTeamNumbers(teams: number, capacity: 8 | 16): number[] {
+  const numberOf = teamNumberBySeed(teams, capacity);
+  return firstRoundByeSeeds(teams, capacity)
+    .map((seed) => numberOf.get(seed)!)
+    .sort((a, b) => a - b);
+}
+
 type Feeder = string;
 
 function buildKnockoutTree(
@@ -50,12 +66,14 @@ function buildKnockoutTree(
   const showEmptyLines = teams <= pairCount;
   const byeSet = new Set(showEmptyLines ? [] : firstRoundByeSeeds(teams, capacity));
 
+  const numberOf = teamNumberBySeed(teams, capacity);
   for (let s = 1; s <= teams; s++) {
+    const teamNumber = numberOf.get(s)!;
     nodes.push({
       id: `team-${s}`,
       kind: 'team',
-      label: `Team ${s}`,
-      slot: s,
+      label: `Team ${teamNumber}`,
+      slot: teamNumber,
       isBye: byeSet.has(s),
     });
   }

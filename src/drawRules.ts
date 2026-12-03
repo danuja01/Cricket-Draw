@@ -1,3 +1,5 @@
+import { byeTeamNumbers } from './bracket/seededBracket';
+
 export type PrelimDraw = {
   teams: number;
   capacity: 8 | 16;
@@ -12,15 +14,9 @@ export function capacityForTeams(n: number): 8 | 16 {
   return 16;
 }
 
-/** Seeds that receive a first-round bye (standard 1 vs bracketSize+1−seed layout). */
+/** Team numbers (registration order, top to bottom) that receive a first-round bye. */
 export function byeSlots(capacity: 8 | 16, teams: number): number[] {
-  const B = capacity - teams;
-  if (B <= 0) return [];
-  const byes: number[] = [];
-  for (let s = 1; s <= teams; s++) {
-    if (capacity + 1 - s > teams) byes.push(s);
-  }
-  return byes;
+  return byeTeamNumbers(teams, capacity);
 }
 
 export function splitPool(n: number): PrelimDraw[] {
