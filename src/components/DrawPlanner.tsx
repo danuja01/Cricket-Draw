@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { buildBracket } from '../bracket/buildBracket';
 import { layoutBracket } from '../bracket/layoutBracket';
-import { byeSlots, planPool } from '../drawRules';
+import { byeSlots, MIN_POOL_TEAMS, planPool } from '../drawRules';
 import { BracketSvg } from './BracketSvg';
 
-const PRESETS = [64, 75, 16, 11, 8] as const;
+const PRESETS = [64, 75, 27, 16, 15, 14, 13, 12] as const;
 
 export function DrawPlanner() {
   const [teamInput, setTeamInput] = useState('64');
@@ -17,7 +17,7 @@ export function DrawPlanner() {
   );
 
   const diagrams = useMemo(() => {
-    if (!plan || plan.abandoned) return [];
+    if (!plan || plan.status !== 'ok') return [];
     const out: { title: string; layout: ReturnType<typeof layoutBracket> }[] = [];
 
     const sample16 = plan.draws.find((d) => d.teams === 16 && d.byes === 0);
@@ -105,9 +105,15 @@ export function DrawPlanner() {
         <section className="panel">
           <p className="muted-hint">Enter the number of registered teams to build the draw plan.</p>
         </section>
-      ) : plan!.abandoned ? (
+      ) : plan!.status === 'belowMinimum' ? (
         <section className="panel warn">
-          <strong>Pool abandoned</strong> — fewer than 4 teams (no draw).
+          <strong>Pool abandoned</strong> — fewer than {MIN_POOL_TEAMS} teams (no draw). Draws start
+          at {plan!.nextPlayable} teams.
+        </section>
+      ) : plan!.status === 'notDrawable' ? (
+        <section className="panel warn">
+          <strong>Cannot be drawn</strong> — {teamCount} teams leaves a leftover draw that is too
+          small. Next playable count is {plan!.nextPlayable} teams.
         </section>
       ) : (
         <section className="panel summary">
@@ -117,7 +123,7 @@ export function DrawPlanner() {
               <li>
                 Single draw: {plan!.draws[0].teams} teams in {plan!.draws[0].capacity} slots
                 {plan!.draws[0].byes > 0 && (
-                  <> — {plan!.draws[0].byes} first-round byes (teams {plan!.draws[0].byeSlots.join(', ')})</>
+                  <> — {plan!.draws[0].byes} byes (teams {plan!.draws[0].byeSlots.join(', ')})</>
                 )}
                 {' · '}
                 {plan!.draws[0].matches} matches
