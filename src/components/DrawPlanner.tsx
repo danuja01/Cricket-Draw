@@ -26,14 +26,14 @@ export function DrawPlanner() {
     if (sample16) {
       const g = buildBracket(16, 16, []);
       out.push({
-        title: 'Full 16-team draw (client style)',
+        title: '16-team seeded bracket',
         layout: layoutBracket(g),
       });
     } else if (plan.drawCount === 1 && plan.draws[0]) {
       const d = plan.draws[0];
       const g = buildBracket(d.teams, d.capacity, d.byeSlots);
       out.push({
-        title: `${d.capacity}-slot draw — ${d.teams} teams`,
+        title: `${d.teams} teams in ${d.capacity}-slot seeded bracket`,
         layout: layoutBracket(g),
       });
     }
@@ -41,7 +41,7 @@ export function DrawPlanner() {
     if (sampleByes) {
       const g = buildBracket(sampleByes.teams, sampleByes.capacity, sampleByes.byeSlots);
       out.push({
-        title: `${sampleByes.teams} teams + ${sampleByes.byes} byes (slots ${sampleByes.byeSlots.join(', ')})`,
+        title: `${sampleByes.teams} teams — ${sampleByes.byes} byes (seeds ${sampleByes.byeSlots.join(', ')})`,
         layout: layoutBracket(g),
       });
     }
@@ -117,7 +117,7 @@ export function DrawPlanner() {
               <li>
                 Single draw: {plan!.draws[0].teams} teams in {plan!.draws[0].capacity} slots
                 {plan!.draws[0].byes > 0 && (
-                  <> — {plan!.draws[0].byes} byes on slots {plan!.draws[0].byeSlots.join(', ')}</>
+                  <> — {plan!.draws[0].byes} first-round byes (seeds {plan!.draws[0].byeSlots.join(', ')})</>
                 )}
                 {' · '}
                 {plan!.draws[0].matches} matches

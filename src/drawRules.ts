@@ -12,25 +12,15 @@ export function capacityForTeams(n: number): 8 | 16 {
   return 16;
 }
 
-/**
- * Bye positions (match-draws.md): B = capacity − teams,
- * B_top = ceil(B/2), B_bottom = floor(B/2) — extra bye on top when B is odd.
- * Top byes: slots 1…B_top. Bottom byes: end of bracket (8-slot) or highest team slots (16-slot, teams 1…N).
- */
+/** Seeds that receive a first-round bye (standard 1 vs bracketSize+1−seed layout). */
 export function byeSlots(capacity: 8 | 16, teams: number): number[] {
   const B = capacity - teams;
   if (B <= 0) return [];
-
-  const bTop = Math.ceil(B / 2);
-  const bBottom = Math.floor(B / 2);
-
-  const top = Array.from({ length: bTop }, (_, i) => i + 1);
-  const bottom =
-    capacity === 8
-      ? Array.from({ length: bBottom }, (_, i) => capacity - bBottom + 1 + i)
-      : Array.from({ length: bBottom }, (_, i) => teams - bBottom + 1 + i);
-
-  return [...top, ...bottom].sort((a, c) => a - c);
+  const byes: number[] = [];
+  for (let s = 1; s <= teams; s++) {
+    if (capacity + 1 - s > teams) byes.push(s);
+  }
+  return byes;
 }
 
 export function splitPool(n: number): PrelimDraw[] {

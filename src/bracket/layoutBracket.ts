@@ -1,4 +1,5 @@
 import type { BracketEdge, BracketGraph, BracketNode, MatchNode, TeamNode } from './buildBracket';
+import { bracketTeamDisplayOrder } from './seededBracket';
 
 export type PositionedNode = BracketNode & {
   x: number;
@@ -47,7 +48,14 @@ export function layoutBracket(graph: BracketGraph): {
 
   const yById = new Map<string, number>();
 
-  const teamOrder = [...teams].sort((a, b) => a.slot - b.slot);
+  const displayOrder =
+    graph.meta?.layout === 'seeded'
+      ? bracketTeamDisplayOrder(graph.meta.teams, graph.meta.capacity)
+      : [...teams].sort((a, b) => a.slot - b.slot).map((t) => t.slot);
+  const orderIndex = new Map(displayOrder.map((seed, i) => [seed, i]));
+  const teamOrder = [...teams].sort(
+    (a, b) => (orderIndex.get(a.slot) ?? a.slot) - (orderIndex.get(b.slot) ?? b.slot),
+  );
   teamOrder.forEach((t, i) => {
     yById.set(t.id, i * (TEAM_H + ROW_GAP) + TEAM_H / 2);
   });
