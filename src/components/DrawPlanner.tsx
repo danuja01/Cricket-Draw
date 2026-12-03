@@ -41,7 +41,7 @@ export function DrawPlanner() {
     if (sampleByes) {
       const g = buildBracket(sampleByes.teams, sampleByes.capacity, sampleByes.byeSlots);
       out.push({
-        title: `${sampleByes.teams} teams — ${sampleByes.byes} byes (seeds ${sampleByes.byeSlots.join(', ')})`,
+        title: `${sampleByes.teams} teams — ${sampleByes.byes} byes (teams ${sampleByes.byeSlots.join(', ')})`,
         layout: layoutBracket(g),
       });
     }
@@ -117,7 +117,7 @@ export function DrawPlanner() {
               <li>
                 Single draw: {plan!.draws[0].teams} teams in {plan!.draws[0].capacity} slots
                 {plan!.draws[0].byes > 0 && (
-                  <> — {plan!.draws[0].byes} first-round byes (seeds {plan!.draws[0].byeSlots.join(', ')})</>
+                  <> — {plan!.draws[0].byes} first-round byes (teams {plan!.draws[0].byeSlots.join(', ')})</>
                 )}
                 {' · '}
                 {plan!.draws[0].matches} matches

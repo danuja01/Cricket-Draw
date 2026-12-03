@@ -51,7 +51,7 @@ function buildKnockoutTree(
     nodes.push({
       id: `team-${s}`,
       kind: 'team',
-      label: `Seed ${s}`,
+      label: `Team ${s}`,
       slot: s,
       isBye: byeSet.has(s),
     });
