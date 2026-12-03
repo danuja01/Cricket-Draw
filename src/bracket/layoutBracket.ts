@@ -1,5 +1,4 @@
 import type { BracketEdge, BracketGraph, BracketNode, MatchNode, TeamNode } from './buildBracket';
-import { bracketTeamDisplayOrder } from './seededBracket';
 
 export type PositionedNode = BracketNode & {
   x: number;
@@ -18,14 +17,18 @@ const MATCH_W = 96;
 const MATCH_H = 36;
 const CHAMP_W = 88;
 const CHAMP_H = 32;
-const COL_GAP = 120;
-const ROW_GAP = 10;
+const COL_GAP = 150;
 const PAIR_GAP = 6;
+const BLOCK_GAP = 16;
 
-/** Clear horizontal run from team column before the first match column */
 const AFTER_TEAM_GAP = 72;
-const MIN_H_STUB = 36;
+const MIN_H_STUB = 24;
 
+/**
+ * Tree layout: teams are stacked in bracket order (depth-first from the final),
+ * every match is centred on its two feeders. First-round teams sit in the left
+ * column; a bye team sits just before the round-2 match it enters.
+ */
 export function layoutBracket(graph: BracketGraph): {
   nodes: PositionedNode[];
   edges: PositionedEdge[];
@@ -36,123 +39,67 @@ export function layoutBracket(graph: BracketGraph): {
   const matches = graph.nodes.filter((n) => n.kind === 'match') as MatchNode[];
   const champion = graph.nodes.find((n) => n.kind === 'champion');
 
-  const childrenOf = new Map<string, string[]>();
-  const parentsOf = new Map<string, string[]>();
-  for (const e of graph.edges) {
-    childrenOf.set(e.to, [...(childrenOf.get(e.to) ?? []), e.from]);
-    parentsOf.set(e.from, [...(parentsOf.get(e.from) ?? []), e.to]);
-  }
-
+  const teamById = new Map(teams.map((t) => [t.id, t]));
   const matchById = new Map(matches.map((m) => [m.id, m]));
 
-  const maxRound =
-    matches.length > 0 ? Math.max(...matches.map((m) => m.roundIndex)) : 0;
+  const childrenOf = new Map<string, string[]>();
+  const parentOf = new Map<string, string>();
+  for (const e of graph.edges) {
+    childrenOf.set(e.to, [...(childrenOf.get(e.to) ?? []), e.from]);
+    parentOf.set(e.from, e.to);
+  }
 
-  const matchColumnX = (roundIndex: number) =>
-    TEAM_W + AFTER_TEAM_GAP + roundIndex * COL_GAP;
+  const maxRound = matches.length > 0 ? Math.max(...matches.map((m) => m.roundIndex)) : 0;
+  const matchColumnX = (roundIndex: number) => TEAM_W + AFTER_TEAM_GAP + roundIndex * COL_GAP;
+
+  const finalMatch = matches.find((m) => m.isFinal) ?? matches[matches.length - 1];
+
+  const leaves: string[] = [];
+  const collectLeaves = (id: string) => {
+    const kids = childrenOf.get(id) ?? [];
+    if (kids.length === 0) {
+      leaves.push(id);
+      return;
+    }
+    for (const k of kids) collectLeaves(k);
+  };
+  if (finalMatch) collectLeaves(finalMatch.id);
 
   const yById = new Map<string, number>();
-  const playing = teams.filter((t) => !t.isBye);
-  const byes = teams.filter((t) => t.isBye);
-
-  const r0Matches = [...matches]
-    .filter((m) => m.roundIndex === 0)
-    .sort((a, b) => {
-      const kidsA = childrenOf.get(a.id) ?? [];
-      const kidsB = childrenOf.get(b.id) ?? [];
-      const minA = Math.min(...kidsA.map((id) => parseInt(id.replace('team-', ''), 10) || 999));
-      const minB = Math.min(...kidsB.map((id) => parseInt(id.replace('team-', ''), 10) || 999));
-      return minA - minB;
-    });
-
-  let pairRow = 0;
-  for (const m of r0Matches) {
-    const kids = (childrenOf.get(m.id) ?? []).filter((id) => id.startsWith('team-'));
-    kids.sort((a, b) => parseInt(a.replace('team-', ''), 10) - parseInt(b.replace('team-', ''), 10));
-    const blockTop = pairRow * (TEAM_H * 2 + PAIR_GAP + ROW_GAP);
-    if (kids.length === 2) {
-      yById.set(kids[0], blockTop + TEAM_H / 2);
-      yById.set(kids[1], blockTop + TEAM_H + PAIR_GAP + TEAM_H / 2);
-      yById.set(m.id, blockTop + TEAM_H + PAIR_GAP / 2 + TEAM_H / 2);
-    } else if (kids.length === 1) {
-      yById.set(kids[0], blockTop + TEAM_H / 2);
-      yById.set(m.id, blockTop + TEAM_H / 2);
+  let cursor = 0;
+  leaves.forEach((id, i) => {
+    if (i > 0) {
+      const sameFirstRoundMatch =
+        parentOf.get(id) === parentOf.get(leaves[i - 1]) &&
+        matchById.get(parentOf.get(id) ?? '')?.roundIndex === 0;
+      cursor += sameFirstRoundMatch ? PAIR_GAP : BLOCK_GAP;
     }
-    pairRow += 1;
-  }
+    yById.set(id, cursor + TEAM_H / 2);
+    cursor += TEAM_H;
+  });
 
-  if (r0Matches.length === 0 && playing.length > 0) {
-    const order =
-      graph.meta?.layout === 'seeded'
-        ? bracketTeamDisplayOrder(graph.meta.teams, graph.meta.capacity).filter((s) =>
-            playing.some((t) => t.slot === s),
-          )
-        : playing.map((t) => t.slot).sort((a, b) => a - b);
-    order.forEach((slot, i) => {
-      yById.set(`team-${slot}`, i * (TEAM_H + ROW_GAP) + TEAM_H / 2);
-    });
-  }
-
-  function nodeCenterY(id: string): number {
-    if (yById.has(id)) return yById.get(id)!;
-    const kids = childrenOf.get(id);
-    if (!kids || kids.length === 0) return 0;
-    const ys = kids.map((k) => nodeCenterY(k));
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const centerY = (id: string): number => {
+    const known = yById.get(id);
+    if (known !== undefined) return known;
+    const ys = (childrenOf.get(id) ?? []).map(centerY);
+    const cy = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : 0;
     yById.set(id, cy);
     return cy;
-  }
-
-  for (const m of matches) {
-    if (m.roundIndex > 0) nodeCenterY(m.id);
-  }
-
-  for (const t of byes) {
-    const outs = parentsOf.get(t.id) ?? [];
-    const entry = outs
-      .map((id) => matchById.get(id))
-      .filter((m): m is MatchNode => !!m)
-      .sort((a, b) => a.roundIndex - b.roundIndex)[0];
-    if (entry) {
-      const cy = nodeCenterY(entry.id);
-      yById.set(t.id, cy);
-    }
-  }
-
-  if (champion) {
-    const finalMatches = matches.filter((m) => m.isFinal);
-    const final = finalMatches[finalMatches.length - 1] ?? matches[matches.length - 1];
-    yById.set('champion', final ? (yById.get(final.id) ?? 0) : 0);
-  }
-
-  const playingColumnX = 0;
-
-  function byeColumnX(roundIndex: number) {
-    return matchColumnX(roundIndex) - TEAM_W - AFTER_TEAM_GAP / 2;
-  }
+  };
+  for (const m of matches) centerY(m.id);
+  if (champion && finalMatch) yById.set(champion.id, centerY(finalMatch.id));
 
   const positioned: PositionedNode[] = [];
 
-  for (const t of playing) {
+  for (const t of teams) {
+    const target = matchById.get(parentOf.get(t.id) ?? '');
+    const x =
+      t.isBye && target && target.roundIndex > 0
+        ? matchColumnX(target.roundIndex - 1) + MATCH_W - TEAM_W
+        : 0;
     positioned.push({
       ...t,
-      x: playingColumnX,
-      y: (yById.get(t.id) ?? 0) - TEAM_H / 2,
-      width: TEAM_W,
-      height: TEAM_H,
-    });
-  }
-
-  for (const t of byes) {
-    const outs = parentsOf.get(t.id) ?? [];
-    const entry = outs
-      .map((id) => matchById.get(id))
-      .filter((m): m is MatchNode => !!m)
-      .sort((a, b) => a.roundIndex - b.roundIndex)[0];
-    const round = entry?.roundIndex ?? 1;
-    positioned.push({
-      ...t,
-      x: byeColumnX(round),
+      x,
       y: (yById.get(t.id) ?? 0) - TEAM_H / 2,
       width: TEAM_W,
       height: TEAM_H,
@@ -173,7 +120,7 @@ export function layoutBracket(graph: BracketGraph): {
     positioned.push({
       ...champion,
       x: matchColumnX(maxRound) + MATCH_W + AFTER_TEAM_GAP,
-      y: (yById.get('champion') ?? 0) - CHAMP_H / 2,
+      y: (yById.get(champion.id) ?? 0) - CHAMP_H / 2,
       width: CHAMP_W,
       height: CHAMP_H,
     });
@@ -191,19 +138,16 @@ export function layoutBracket(graph: BracketGraph): {
     const x2 = to.x;
     const y2 = to.y + to.height / 2;
     const span = x2 - x1;
-    const midX =
-      span <= AFTER_TEAM_GAP + 20
-        ? x1 + Math.max(MIN_H_STUB, span * 0.42)
-        : x1 + Math.max(MIN_H_STUB, span * 0.5);
+    const midX = x1 + Math.min(Math.max(MIN_H_STUB, span * 0.5), span - 12);
 
     const path = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
     return { ...e, path };
   });
 
-  const width = Math.max(...positioned.map((p) => p.x + p.width)) + COL_GAP + 40;
-  const height = Math.max(...positioned.map((p) => p.y + p.height)) + 40;
+  void teamById;
 
-  void matchById;
+  const width = Math.max(...positioned.map((p) => p.x + p.width)) + 40;
+  const height = Math.max(...positioned.map((p) => p.y + p.height)) + 40;
 
   return { nodes: positioned, edges, width, height };
 }

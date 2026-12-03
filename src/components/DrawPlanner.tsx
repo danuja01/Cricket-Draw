@@ -26,14 +26,14 @@ export function DrawPlanner() {
     if (sample16) {
       const g = buildBracket(16, 16, []);
       out.push({
-        title: '16-team seeded bracket',
+        title: '16-team draw',
         layout: layoutBracket(g),
       });
     } else if (plan.drawCount === 1 && plan.draws[0]) {
       const d = plan.draws[0];
       const g = buildBracket(d.teams, d.capacity, d.byeSlots);
       out.push({
-        title: `${d.teams} teams in ${d.capacity}-slot seeded bracket`,
+        title: `${d.teams} teams in ${d.capacity}-slot draw`,
         layout: layoutBracket(g),
       });
     }
