@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { buildBracket } from '../bracket/buildBracket';
 import { layoutBracket } from '../bracket/layoutBracket';
-import { byeSlots, MIN_POOL_TEAMS, planPool } from '../drawRules';
+import { byeSlots, MAX_POOL_TEAMS, MIN_POOL_TEAMS, planPool } from '../drawRules';
 import { BracketSvg } from './BracketSvg';
 
-const PRESETS = [64, 75, 27, 16, 15, 14, 13, 12] as const;
+const PRESETS = [64, 59, 48, 43, 32, 27, 16, 12] as const;
 
 export function DrawPlanner() {
   const [teamInput, setTeamInput] = useState('64');
@@ -67,7 +67,9 @@ export function DrawPlanner() {
       </header>
 
       <section className="controls panel">
-        <label htmlFor="teams">Registered teams in pool</label>
+        <label htmlFor="teams">
+          Registered teams in pool ({MIN_POOL_TEAMS}–{MAX_POOL_TEAMS})
+        </label>
         <div className="control-row">
           <input
             id="teams"
@@ -109,6 +111,11 @@ export function DrawPlanner() {
         <section className="panel warn">
           <strong>Pool abandoned</strong> — fewer than {MIN_POOL_TEAMS} teams (no draw). Draws start
           at {plan!.nextPlayable} teams.
+        </section>
+      ) : plan!.status === 'aboveMaximum' ? (
+        <section className="panel warn">
+          <strong>Too many teams</strong> — registration is capped at {MAX_POOL_TEAMS} teams per
+          pool.
         </section>
       ) : plan!.status === 'notDrawable' ? (
         <section className="panel warn">

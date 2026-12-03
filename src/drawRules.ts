@@ -50,10 +50,12 @@ function makeDraw(teams: number, capacity: 8 | 16, label: string): PrelimDraw {
 
 /** A pool needs at least this many teams to be played. */
 export const MIN_POOL_TEAMS = 12;
+/** Registration is capped at this many teams per pool. */
+export const MAX_POOL_TEAMS = 64;
 /** Smallest leftover draw in a multi-draw pool (16 slots, at most 5 byes). */
 export const MIN_LEFTOVER_TEAMS = 11;
 
-export type PoolStatus = 'ok' | 'belowMinimum' | 'notDrawable';
+export type PoolStatus = 'ok' | 'belowMinimum' | 'aboveMaximum' | 'notDrawable';
 
 export type PoolPlan = {
   status: PoolStatus;
@@ -70,22 +72,30 @@ export type PoolPlan = {
 };
 
 export function isDrawable(n: number): boolean {
-  if (n < MIN_POOL_TEAMS) return false;
+  if (n < MIN_POOL_TEAMS || n > MAX_POOL_TEAMS) return false;
   if (n <= 16) return true;
   const rem = n % 16;
   return rem === 0 || rem >= MIN_LEFTOVER_TEAMS;
 }
 
-export function nextPlayableCount(n: number): number {
-  let m = n + 1;
-  while (!isDrawable(m)) m += 1;
-  return m;
+export function nextPlayableCount(n: number): number | null {
+  for (let m = n + 1; m <= MAX_POOL_TEAMS; m++) {
+    if (isDrawable(m)) return m;
+  }
+  return null;
+}
+
+function statusFor(n: number): PoolStatus {
+  if (n < MIN_POOL_TEAMS) return 'belowMinimum';
+  if (n > MAX_POOL_TEAMS) return 'aboveMaximum';
+  return isDrawable(n) ? 'ok' : 'notDrawable';
 }
 
 export function planPool(teamCount: number): PoolPlan {
-  if (!isDrawable(teamCount)) {
+  const status = statusFor(teamCount);
+  if (status !== 'ok') {
     return {
-      status: teamCount < MIN_POOL_TEAMS ? 'belowMinimum' : 'notDrawable',
+      status,
       nextPlayable: nextPlayableCount(teamCount),
       draws: [],
       drawCount: 0,
