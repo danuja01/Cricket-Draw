@@ -14,7 +14,7 @@ export function capacityForTeams(n: number): 8 | 16 {
   return 16;
 }
 
-/** Team numbers (registration order, top to bottom) that receive a first-round bye. */
+/** Bracket line numbers that receive a first-round bye (same as chart labels). */
 export function byeSlots(capacity: 8 | 16, teams: number): number[] {
   return byeTeamNumbers(teams, capacity);
 }
